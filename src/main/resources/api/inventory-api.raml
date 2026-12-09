@@ -1,0 +1,772 @@
+#%RAML 1.0
+---
+title: Inventory Management API
+version: v1
+baseUri: http://localhost:{port}/api/{version}
+baseUriParameters:
+  port:
+    type: integer
+    default: 8080
+    description: HTTP port of the service (SERVER_PORT).
+protocols: [ HTTP ]
+mediaType: application/json
+description: |
+  REST API of the Spring Boot Inventory Management POC: categories, suppliers, warehouses and products,
+  stock levels per warehouse, stock movements (receive, issue, transfer, adjust) and reports.
+
+  All errors are RFC 9457 problem details (application/problem+json, type ProblemDetail).
+  Single-resource responses carry an ETag (the entity version); send it back in If-Match to update safely.
+  The API has no authentication (it is a local proof of concept), so no securitySchemes are declared.
+
+documentation:
+  - title: Conventions
+    content: !include docs/conventions.md
+
+# ---------------------------------------------------------------------------------------------------
+# Reusable building blocks (each in its own file)
+# ---------------------------------------------------------------------------------------------------
+types:
+  Id: !include types/Id.raml
+  Version: !include types/Version.raml
+  Money: !include types/Money.raml
+  ProductStatus: !include types/ProductStatus.raml
+  MovementType: !include types/MovementType.raml
+  Page: !include types/Page.raml
+  FieldViolation: !include types/FieldViolation.raml
+  ProblemDetail: !include types/ProblemDetail.raml
+  BulkOperationResult: !include types/BulkOperationResult.raml
+  Category: !include types/Category.raml
+  CategoryRequest: !include types/CategoryRequest.raml
+  CategoryPage: !include types/CategoryPage.raml
+  Supplier: !include types/Supplier.raml
+  SupplierRef: !include types/SupplierRef.raml
+  SupplierRequest: !include types/SupplierRequest.raml
+  SupplierPatch: !include types/SupplierPatch.raml
+  SupplierPage: !include types/SupplierPage.raml
+  Warehouse: !include types/Warehouse.raml
+  WarehouseList: !include types/WarehouseList.raml
+  WarehouseRequest: !include types/WarehouseRequest.raml
+  Product: !include types/Product.raml
+  ProductRequest: !include types/ProductRequest.raml
+  ProductPatch: !include types/ProductPatch.raml
+  ProductPage: !include types/ProductPage.raml
+  PriceAdjustmentRequest: !include types/PriceAdjustmentRequest.raml
+  BulkStatusRequest: !include types/BulkStatusRequest.raml
+  StockItem: !include types/StockItem.raml
+  StockMovement: !include types/StockMovement.raml
+  StockMovementPage: !include types/StockMovementPage.raml
+  StockMovementRequest: !include types/StockMovementRequest.raml
+  StockTransferRequest: !include types/StockTransferRequest.raml
+  StockAdjustmentRequest: !include types/StockAdjustmentRequest.raml
+  WarehouseValuation: !include types/WarehouseValuation.raml
+  CategorySummary: !include types/CategorySummary.raml
+  LowStockProduct: !include types/LowStockProduct.raml
+  ProductStockValue: !include types/ProductStockValue.raml
+  MovementSummary: !include types/MovementSummary.raml
+
+traits:
+  pageable: !include traits/pageable.raml
+  sortable: !include traits/sortable.raml
+  conditionalUpdate: !include traits/conditionalUpdate.raml
+  optimisticLock: !include traits/optimisticLock.raml
+  operatorTracked: !include traits/operatorTracked.raml
+  correlated: !include traits/correlated.raml
+  validated: !include traits/validated.raml
+  referencing: !include traits/referencing.raml
+  conflicting: !include traits/conflicting.raml
+
+resourceTypes:
+  collection: !include resourceTypes/collection.raml
+  item: !include resourceTypes/item.raml
+  readOnlyItem: !include resourceTypes/readOnlyItem.raml
+  report: !include resourceTypes/report.raml
+
+# ---------------------------------------------------------------------------------------------------
+# Categories
+# ---------------------------------------------------------------------------------------------------
+/categories:
+  displayName: Categories
+  type: { collection: { listType: CategoryPage, itemType: Category, requestType: CategoryRequest } }
+  get:
+    is:
+      - correlated
+      - pageable
+      - sortable: { sortableFields: "id, name, createdAt", defaultSort: "name,asc" }
+  post:
+    is: [ correlated, { conflicting: { reason: "A category with this name already exists." } } ]
+  /{id}:
+    type: { item: { itemType: Category, requestType: CategoryRequest } }
+    get:
+      is: [ correlated ]
+    put:
+      is: [ correlated, { conflicting: { reason: "The new name is taken by another category." } } ]
+    delete:
+      is: [ correlated, { conflicting: { reason: "The category still has products." } } ]
+    /products:
+      displayName: Products of a category
+      description: Nested collection (read-only view of /products filtered by category).
+      get:
+        is:
+          - correlated
+          - pageable
+          - sortable: { sortableFields: "id, sku, name, unitPrice, reorderLevel, status", defaultSort: "sku,asc" }
+        responses:
+          200:
+            body:
+              application/json:
+                type: ProductPage
+          404:
+            body:
+              application/problem+json:
+                type: ProblemDetail
+
+# ---------------------------------------------------------------------------------------------------
+# Suppliers
+# ---------------------------------------------------------------------------------------------------
+/suppliers:
+  displayName: Suppliers
+  type: { collection: { listType: SupplierPage, itemType: Supplier, requestType: SupplierRequest } }
+  get:
+    is:
+      - correlated
+      - pageable
+      - sortable: { sortableFields: "id, code, name, active", defaultSort: "code,asc" }
+    queryParameters:
+      active:
+        type: boolean
+        required: false
+        description: Only active (true) or inactive (false) suppliers. Ignored when name is given.
+      name:
+        type: string
+        required: false
+        maxLength: 100
+        description: Case-insensitive "contains" filter on the name.
+  post:
+    is: [ correlated, { conflicting: { reason: "The supplier code already exists." } } ]
+  /{id}:
+    type: { item: { itemType: Supplier, requestType: SupplierRequest } }
+    get:
+      is: [ correlated ]
+    put:
+      is: [ correlated, { conflicting: { reason: "The supplier code is taken by another supplier." } } ]
+    patch:
+      description: Partial update. Only the properties present in the body are changed.
+      is: [ correlated, validated, conditionalUpdate ]
+      body:
+        application/json:
+          type: SupplierPatch
+        application/merge-patch+json:
+          type: SupplierPatch
+      responses:
+        200:
+          headers:
+            ETag:
+              type: string
+          body:
+            application/json:
+              type: Supplier
+        404:
+          body:
+            application/problem+json:
+              type: ProblemDetail
+    delete:
+      is: [ correlated, { conflicting: { reason: "The supplier is still linked to products." } } ]
+    /products:
+      displayName: Products of a supplier
+      get:
+        is: [ correlated ]
+        responses:
+          200:
+            body:
+              application/json:
+                type: Product[]
+          404:
+            body:
+              application/problem+json:
+                type: ProblemDetail
+
+# ---------------------------------------------------------------------------------------------------
+# Warehouses
+# ---------------------------------------------------------------------------------------------------
+/warehouses:
+  displayName: Warehouses
+  type: { collection: { listType: WarehouseList, itemType: Warehouse, requestType: WarehouseRequest } }
+  get:
+    is: [ correlated ]
+    description: List all warehouses ordered by code (small collection, not paged).
+    queryParameters:
+      city:
+        type: string
+        required: false
+        description: Case-insensitive city filter.
+  post:
+    is: [ correlated, { conflicting: { reason: "The warehouse code already exists." } } ]
+  /{id}:
+    type: { item: { itemType: Warehouse, requestType: WarehouseRequest } }
+    get:
+      is: [ correlated ]
+    put:
+      is: [ correlated, { conflicting: { reason: "Code taken, or capacity below the units already stored." } } ]
+    delete:
+      is: [ correlated, { conflicting: { reason: "The warehouse still has stock records." } } ]
+    /stock:
+      displayName: Stock of a warehouse
+      get:
+        is: [ correlated ]
+        queryParameters:
+          minQuantity:
+            type: integer
+            minimum: 0
+            required: false
+          belowReorder:
+            type: boolean
+            default: false
+            required: false
+            description: Only rows whose quantity is below the product's re-order level.
+        responses:
+          200:
+            body:
+              application/json:
+                type: StockItem[]
+          404:
+            body:
+              application/problem+json:
+                type: ProblemDetail
+
+# ---------------------------------------------------------------------------------------------------
+# Products
+# ---------------------------------------------------------------------------------------------------
+/products:
+  displayName: Products
+  type: { collection: { listType: ProductPage, itemType: Product, requestType: ProductRequest } }
+  get:
+    description: Dynamic search (Hibernate Criteria API). Every filter is optional; filters are AND-ed.
+    is:
+      - correlated
+      - validated
+      - pageable
+      - sortable: { sortableFields: "id, sku, name, unitPrice, reorderLevel, status, createdAt, updatedAt, categoryName", defaultSort: "sku,asc" }
+    queryParameters:
+      name:
+        type: string
+        required: false
+        maxLength: 100
+        description: Case-insensitive "contains" match on the name.
+      categoryId:
+        type: Id
+        required: false
+      supplierId:
+        type: Id
+        required: false
+        description: Only products delivered by this supplier.
+      warehouseId:
+        type: Id
+        required: false
+        description: Only products with stock in this warehouse.
+      status:
+        type: ProductStatus
+        required: false
+      minPrice:
+        type: number
+        minimum: 0
+        required: false
+      maxPrice:
+        type: number
+        minimum: 0
+        required: false
+      lowStock:
+        type: boolean
+        default: false
+        required: false
+        description: Only products whose total stock is below their re-order level.
+  post:
+    is: [ correlated, referencing, { conflicting: { reason: "The SKU already exists." } } ]
+  options:
+    description: Lists the methods supported by the collection.
+    responses:
+      204:
+        headers:
+          Allow:
+            type: string
+            example: GET,HEAD,POST,OPTIONS
+          Accept-Patch:
+            type: string
+            example: application/json
+  /bulk:
+    displayName: Bulk create
+    post:
+      description: Create up to 1000 products in one transaction (JDBC batch inserts). All or nothing.
+      is: [ correlated, validated, referencing, { conflicting: { reason: "A SKU exists or is repeated in the request." } } ]
+      body:
+        application/json:
+          type: ProductRequest[]
+          minItems: 1
+          maxItems: 1000
+      responses:
+        201:
+          body:
+            application/json:
+              type: Product[]
+  /prices:
+    displayName: Bulk price adjustment
+    patch:
+      description: Change the unit price of all ACTIVE products (optionally of one category) by a percentage, in one SQL UPDATE (CriteriaUpdate).
+      is: [ correlated, validated, referencing ]
+      body:
+        application/json:
+          type: PriceAdjustmentRequest
+      responses:
+        200:
+          body:
+            application/json:
+              type: BulkOperationResult
+  /status:
+    displayName: Bulk status change
+    patch:
+      description: Set the status of many products in one JPQL bulk UPDATE.
+      is: [ correlated, validated ]
+      body:
+        application/json:
+          type: BulkStatusRequest
+      responses:
+        200:
+          body:
+            application/json:
+              type: BulkOperationResult
+              example:
+                operation: status-change
+                affected: 2
+  /export:
+    displayName: CSV export
+    get:
+      description: Download products as CSV (RFC 4180, UTF-8). Cells starting with = + - @ are prefixed with ' (formula-injection guard).
+      is:
+        - correlated
+        - sortable: { sortableFields: "id, sku, name, unitPrice, reorderLevel, status, createdAt, updatedAt, categoryName", defaultSort: "sku,asc" }
+      queryParameters:
+        categoryId:
+          type: Id
+          required: false
+        status:
+          type: ProductStatus
+          required: false
+      responses:
+        200:
+          headers:
+            Content-Disposition:
+              type: string
+              example: attachment; filename="products.csv"
+          body:
+            text/csv:
+              type: string
+              example: !include examples/products-export.csv
+  /import:
+    displayName: CSV import
+    post:
+      description: |
+        Upload a CSV file (multipart/form-data, part "file", max 1 MB) with the header
+        sku,name,unitPrice,reorderLevel,categoryId. Every row is validated; any error rejects the whole file.
+      is: [ correlated, referencing, { conflicting: { reason: "A SKU exists or is repeated in the file." } } ]
+      body:
+        multipart/form-data:
+          properties:
+            file:
+              type: file
+              fileTypes: [ "text/csv", "text/plain", "application/octet-stream" ]
+              maxLength: 1048576
+      responses:
+        201:
+          body:
+            application/json:
+              type: BulkOperationResult
+              example:
+                operation: csv-import
+                affected: 2
+        400:
+          description: Missing header, wrong number of fields, or an invalid value (the line number is given).
+          body:
+            application/problem+json:
+              type: ProblemDetail
+  /sku/{sku}:
+    displayName: SKU existence check
+    uriParameters:
+      sku:
+        type: string
+        pattern: ^[A-Z]{3}-\d{4}$
+    head:
+      description: 200 if a product with this SKU exists, 404 otherwise. No body.
+      is: [ correlated ]
+      responses:
+        200:
+          description: The SKU exists.
+        404:
+          description: The SKU does not exist.
+  /by-status/{status}:
+    displayName: Products by status (matrix variables)
+    description: |
+      Same search as GET /products, but the status is a path segment that may carry matrix variables
+      (RAML has no matrix parameters, so the whole segment is described by a pattern):
+      /products/by-status/ACTIVE;categoryId=1;minPrice=10;maxPrice=100
+    uriParameters:
+      status:
+        type: string
+        pattern: ^(ACTIVE|DISCONTINUED)(;(categoryId|minPrice|maxPrice)=[^;/]+)*$
+        example: ACTIVE;categoryId=1;minPrice=10
+    get:
+      is:
+        - correlated
+        - validated
+        - pageable
+        - sortable: { sortableFields: "id, sku, name, unitPrice, reorderLevel, status, createdAt, updatedAt, categoryName", defaultSort: "sku,asc" }
+      responses:
+        200:
+          body:
+            application/json:
+              type: ProductPage
+  /{id}:
+    type: { item: { itemType: Product, requestType: ProductRequest } }
+    get:
+      is: [ correlated ]
+      headers:
+        If-None-Match:
+          type: string
+          required: false
+          description: ETag from a previous response. If it is still current the answer is 304 without a body.
+          example: '"0"'
+      responses:
+        304:
+          description: Not modified (If-None-Match matched the current ETag).
+    put:
+      is: [ correlated, referencing, { conflicting: { reason: "The new SKU is taken." } } ]
+    patch:
+      description: Partial update; only properties present in the body are changed.
+      is: [ correlated, validated, referencing, conditionalUpdate ]
+      body:
+        application/json:
+          type: ProductPatch
+        application/merge-patch+json:
+          type: ProductPatch
+      responses:
+        200:
+          headers:
+            ETag:
+              type: string
+          body:
+            application/json:
+              type: Product
+        404:
+          body:
+            application/problem+json:
+              type: ProblemDetail
+    delete:
+      is: [ correlated, conditionalUpdate, { conflicting: { reason: "The product has stock history; discontinue it instead." } } ]
+    /suppliers:
+      displayName: Suppliers of a product
+      get:
+        is: [ correlated ]
+        responses:
+          200:
+            body:
+              application/json:
+                type: Supplier[]
+          404:
+            body:
+              application/problem+json:
+                type: ProblemDetail
+      /{supplierId}:
+        uriParameters:
+          supplierId:
+            type: Id
+        put:
+          description: Link the supplier to the product (idempotent).
+          is: [ correlated ]
+          responses:
+            201:
+              description: Link created.
+            204:
+              description: Link already existed.
+            404:
+              body:
+                application/problem+json:
+                  type: ProblemDetail
+        delete:
+          description: Unlink the supplier.
+          is: [ correlated ]
+          responses:
+            204:
+              description: Link removed.
+            404:
+              body:
+                application/problem+json:
+                  type: ProblemDetail
+    /stock:
+      displayName: Stock of a product
+      get:
+        is: [ correlated ]
+        responses:
+          200:
+            body:
+              application/json:
+                type: StockItem[]
+          404:
+            body:
+              application/problem+json:
+                type: ProblemDetail
+
+# ---------------------------------------------------------------------------------------------------
+# Stock business actions
+# ---------------------------------------------------------------------------------------------------
+/inventory:
+  displayName: Inventory actions
+  description: |
+    Business actions that change stock. Each creates a stock movement and answers 201 with its Location
+    (/stock-movements/{id}). Rows are locked pessimistically (SELECT ... FOR UPDATE) while they change.
+  /receipts:
+    displayName: Receive stock
+    post:
+      description: Goods in. Creates the stock row if needed. Fails with 409 if the product is DISCONTINUED, the warehouse is inactive or its capacity would be exceeded.
+      is: [ correlated, operatorTracked, validated, referencing, { conflicting: { reason: "Product discontinued, warehouse inactive or full, or the stock row is locked too long." } } ]
+      body:
+        application/json:
+          type: StockMovementRequest
+      responses:
+        201:
+          headers:
+            Location:
+              type: string
+              example: http://localhost:8080/api/v1/stock-movements/1001
+          body:
+            application/json:
+              type: StockMovement
+    /batch:
+      displayName: Receive stock (batch)
+      post:
+        description: Several receipts in one transaction; all are booked or none.
+        is: [ correlated, operatorTracked, validated, referencing, { conflicting: { reason: "One receipt failed; nothing was booked." } } ]
+        body:
+          application/json:
+            type: StockMovementRequest[]
+            minItems: 1
+            maxItems: 100
+        responses:
+          201:
+            body:
+              application/json:
+                type: StockMovement[]
+  /issues:
+    displayName: Issue stock
+    post:
+      description: Goods out. 409 if fewer units are available.
+      is: [ correlated, operatorTracked, validated, referencing ]
+      body:
+        application/json:
+          type: StockMovementRequest
+      responses:
+        201:
+          headers:
+            Location:
+              type: string
+          body:
+            application/json:
+              type: StockMovement
+        409:
+          description: Insufficient stock, warehouse inactive, or the stock row is locked too long.
+          body:
+            application/problem+json:
+              type: ProblemDetail
+              example: !include examples/problem-insufficient-stock.json
+  /transfers:
+    displayName: Transfer stock
+    post:
+      description: Move units between two warehouses atomically.
+      is: [ correlated, operatorTracked, validated, referencing, { conflicting: { reason: "Insufficient stock, target full or a warehouse inactive." } } ]
+      body:
+        application/json:
+          type: StockTransferRequest
+      responses:
+        201:
+          headers:
+            Location:
+              type: string
+          body:
+            application/json:
+              type: StockMovement
+
+# ---------------------------------------------------------------------------------------------------
+# Stock levels
+# ---------------------------------------------------------------------------------------------------
+/stock-items:
+  displayName: Stock items
+  get:
+    description: Stock rows (one per product and warehouse), ordered by warehouse code and SKU.
+    is: [ correlated, validated ]
+    queryParameters:
+      productId:
+        type: Id
+        required: false
+      warehouseId:
+        type: Id
+        required: false
+      minQuantity:
+        type: integer
+        minimum: 0
+        required: false
+      belowReorder:
+        type: boolean
+        default: false
+        required: false
+    responses:
+      200:
+        body:
+          application/json:
+            type: StockItem[]
+  /{id}:
+    uriParameters:
+      id:
+        type: Id
+    get:
+      description: One stock row. Its ETag is needed for the quantity adjustment.
+      is: [ correlated ]
+      responses:
+        200:
+          headers:
+            ETag:
+              type: string
+              example: '"0"'
+          body:
+            application/json:
+              type: StockItem
+        404:
+          body:
+            application/problem+json:
+              type: ProblemDetail
+    /quantity:
+      displayName: Stock-count adjustment
+      put:
+        description: Set the counted quantity (optimistic locking, If-Match required). Records an ADJUSTMENT movement with the signed difference.
+        is: [ correlated, operatorTracked, validated, optimisticLock ]
+        body:
+          application/json:
+            type: StockAdjustmentRequest
+        responses:
+          200:
+            headers:
+              ETag:
+                type: string
+            body:
+              application/json:
+                type: StockItem
+          404:
+            body:
+              application/problem+json:
+                type: ProblemDetail
+
+# ---------------------------------------------------------------------------------------------------
+# Stock journal
+# ---------------------------------------------------------------------------------------------------
+/stock-movements:
+  displayName: Stock movements
+  get:
+    description: The stock journal, filtered with Spring Data JPA Specifications. Newest first by default.
+    is:
+      - correlated
+      - validated
+      - pageable
+      - sortable: { sortableFields: "id, occurredAt, quantity, type", defaultSort: "occurredAt,desc" }
+    queryParameters:
+      productId:
+        type: Id
+        required: false
+      warehouseId:
+        type: Id
+        required: false
+        description: Movements out of or into this warehouse.
+      type:
+        type: MovementType
+        required: false
+      from:
+        type: datetime
+        required: false
+        description: Inclusive start, ISO-8601 instant such as 2026-12-01T00:00:00Z.
+      to:
+        type: datetime
+        required: false
+        description: Exclusive end.
+    responses:
+      200:
+        body:
+          application/json:
+            type: StockMovementPage
+  delete:
+    description: Purge all movements that occurred before a cutoff (one SQL DELETE via CriteriaDelete).
+    is: [ correlated, validated, { conflicting: { reason: "The cutoff is in the future." } } ]
+    queryParameters:
+      before:
+        type: datetime
+        required: true
+        description: Exclusive cutoff, not in the future.
+        example: 2025-01-01T00:00:00Z
+    responses:
+      200:
+        body:
+          application/json:
+            type: BulkOperationResult
+            example:
+              operation: purge-movements
+              affected: 0
+  /{id}:
+    type: { readOnlyItem: { itemType: StockMovement } }
+    get:
+      is: [ correlated ]
+
+# ---------------------------------------------------------------------------------------------------
+# Reports
+# ---------------------------------------------------------------------------------------------------
+/reports:
+  displayName: Reports
+  /stock-valuation:
+    type: { report: { rowType: WarehouseValuation, summary: "Units and stock value per warehouse (Criteria API: cb.construct, SUM of quantity * unitPrice, GROUP BY)." } }
+    get:
+      is: [ correlated ]
+  /category-summary:
+    type: { report: { rowType: CategorySummary, summary: "Product count and price statistics per category (Criteria API: Tuple, GROUP BY, HAVING)." } }
+    get:
+      is: [ correlated, validated ]
+      queryParameters:
+        minProducts:
+          type: integer
+          minimum: 0
+          default: 1
+          required: false
+  /low-stock:
+    type: { report: { rowType: LowStockProduct, summary: "ACTIVE products below their re-order level (Criteria API: LEFT JOIN, GROUP BY, HAVING)." } }
+    get:
+      is: [ correlated ]
+  /out-of-stock:
+    type: { report: { rowType: Product, summary: "Products without stock in any warehouse (Criteria API: NOT EXISTS subquery)." } }
+    get:
+      is: [ correlated ]
+  /top-products:
+    type: { report: { rowType: ProductStockValue, summary: "Products with the highest stock value (JPQL constructor expression)." } }
+    get:
+      is: [ correlated, validated ]
+      queryParameters:
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 5
+          required: false
+  /movement-summary:
+    type: { report: { rowType: MovementSummary, summary: "Movement count and units per type in a period (native SQL)." } }
+    get:
+      is: [ correlated, validated ]
+      queryParameters:
+        from:
+          type: datetime
+          required: false
+          description: Inclusive start; default 30 days before "to".
+        to:
+          type: datetime
+          required: false
+          description: Exclusive end; default now.

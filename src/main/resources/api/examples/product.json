@@ -1,0 +1,20 @@
+{
+  "id": 1,
+  "sku": "ELE-1001",
+  "name": "Wireless Mouse",
+  "description": "Ergonomic 2.4 GHz mouse",
+  "unitPrice": 24.99,
+  "reorderLevel": 50,
+  "status": "ACTIVE",
+  "categoryId": 1,
+  "categoryName": "Electronics",
+  "suppliers": [
+    { "id": 1, "code": "SUP-ACME", "name": "Acme Distribution" },
+    { "id": 2, "code": "SUP-GLOBEX", "name": "Globex Wholesale" }
+  ],
+  "version": 0,
+  "createdAt": "2026-12-09T18:40:09.295Z",
+  "updatedAt": "2026-12-09T18:40:09.295Z",
+  "createdBy": "flyway",
+  "lastModifiedBy": "flyway"
+}

@@ -1,0 +1,18 @@
+#%RAML 1.0 ResourceType
+usage: A single read-only item addressed by id.
+uriParameters:
+  id:
+    type: integer
+    format: int64
+    minimum: 1
+get:
+  description: Read one item.
+  responses:
+    200:
+      body:
+        application/json:
+          type: <<itemType>>
+    404:
+      body:
+        application/problem+json:
+          type: ProblemDetail

@@ -1,0 +1,15 @@
+#%RAML 1.0 DataType
+type: object
+description: An ACTIVE product whose total stock is below its re-order level.
+properties:
+  productId: Id
+  sku: string
+  name: string
+  reorderLevel: integer
+  totalQuantity: integer
+example:
+  productId: 8
+  sku: FUR-3002
+  name: Standing Desk
+  reorderLevel: 3
+  totalQuantity: 2

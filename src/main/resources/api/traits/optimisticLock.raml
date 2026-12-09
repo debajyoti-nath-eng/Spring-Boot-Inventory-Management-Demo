@@ -1,0 +1,24 @@
+#%RAML 1.0 Trait
+usage: Mandatory optimistic locking. The request must carry If-Match.
+headers:
+  If-Match:
+    type: string
+    required: true
+    description: ETag of the stock item from GET /stock-items/{id}, e.g. "0".
+    example: '"0"'
+responses:
+  409:
+    description: Changed concurrently between the precondition check and the update.
+    body:
+      application/problem+json:
+        type: ProblemDetail
+  412:
+    description: If-Match does not match the current ETag.
+    body:
+      application/problem+json:
+        type: ProblemDetail
+  428:
+    description: If-Match header missing.
+    body:
+      application/problem+json:
+        type: ProblemDetail

@@ -1,0 +1,9 @@
+#%RAML 1.0 Trait
+usage: Stock-changing operations that record an optional operator name on the movement.
+headers:
+  X-Operator:
+    type: string
+    required: false
+    maxLength: 100
+    description: Name of the person performing the operation. Informational only; it is not authenticated.
+    example: alice

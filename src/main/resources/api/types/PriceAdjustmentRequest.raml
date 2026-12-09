@@ -1,0 +1,13 @@
+#%RAML 1.0 DataType
+type: object
+description: Body of PATCH /products/prices. Changes the unit price of all ACTIVE products (of one category).
+properties:
+  categoryId?: Id
+  percentage:
+    type: number
+    minimum: -90
+    maximum: 500
+    description: Change in percent, e.g. 10 = +10 %, -5 = -5 %.
+example:
+  categoryId: 2
+  percentage: 10

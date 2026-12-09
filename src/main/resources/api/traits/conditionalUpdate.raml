@@ -1,0 +1,14 @@
+#%RAML 1.0 Trait
+usage: Optional optimistic concurrency over HTTP (If-Match with the ETag from a previous response).
+headers:
+  If-Match:
+    type: string
+    required: false
+    description: ETag of the version the client has seen, e.g. "3". A stale value is rejected with 412.
+    example: '"0"'
+responses:
+  412:
+    description: The resource changed since the client read it (If-Match does not match the current ETag).
+    body:
+      application/problem+json:
+        type: ProblemDetail

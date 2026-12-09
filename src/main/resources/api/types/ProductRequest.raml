@@ -1,0 +1,28 @@
+#%RAML 1.0 DataType
+type: object
+description: Body of POST /products, PUT /products/{id} and each element of POST /products/bulk.
+properties:
+  sku:
+    type: string
+    pattern: ^[A-Z]{3}-\d{4}$
+    description: Three upper-case letters, a dash and four digits.
+  name:
+    type: string
+    minLength: 1
+    maxLength: 150
+  description?:
+    type: string
+    maxLength: 1000
+  unitPrice: Money
+  reorderLevel:
+    type: integer
+    minimum: 0
+  status?:
+    type: ProductStatus
+    default: ACTIVE
+  categoryId: Id
+  supplierIds?:
+    type: Id[]
+    maxItems: 20
+    uniqueItems: true
+example: !include ../examples/product-request.json

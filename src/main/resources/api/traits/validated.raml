@@ -1,0 +1,9 @@
+#%RAML 1.0 Trait
+usage: Operations whose request body or parameters are validated.
+responses:
+  400:
+    description: Invalid body or parameter; "errors" lists each invalid field.
+    body:
+      application/problem+json:
+        type: ProblemDetail
+        example: !include ../examples/problem-validation.json

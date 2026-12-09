@@ -1,0 +1,8 @@
+#%RAML 1.0 Trait
+usage: Operations that can conflict with the current state.
+responses:
+  409:
+    description: <<reason>>
+    body:
+      application/problem+json:
+        type: ProblemDetail

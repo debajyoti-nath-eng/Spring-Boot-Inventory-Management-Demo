@@ -1,0 +1,16 @@
+#%RAML 1.0 Trait
+usage: Apply to GET collections that return a Page (Spring Data Pageable).
+queryParameters:
+  page:
+    type: integer
+    minimum: 0
+    default: 0
+    required: false
+    description: Zero-based page number.
+  size:
+    type: integer
+    minimum: 1
+    maximum: 100
+    default: 20
+    required: false
+    description: Page size (the server caps it at 100).

@@ -1,0 +1,50 @@
+#%RAML 1.0 ResourceType
+usage: A single item addressed by id that can be read, replaced (PUT) and deleted.
+description: One item of the parent collection.
+uriParameters:
+  id:
+    type: integer
+    format: int64
+    minimum: 1
+get?:
+  description: Read one item. The ETag response header carries its version.
+  responses:
+    200:
+      headers:
+        ETag:
+          type: string
+          example: '"0"'
+      body:
+        application/json:
+          type: <<itemType>>
+    404:
+      body:
+        application/problem+json:
+          type: ProblemDetail
+put?:
+  description: Replace the item (all fields).
+  is: [ validated, conditionalUpdate ]
+  body:
+    application/json:
+      type: <<requestType>>
+  responses:
+    200:
+      headers:
+        ETag:
+          type: string
+      body:
+        application/json:
+          type: <<itemType>>
+    404:
+      body:
+        application/problem+json:
+          type: ProblemDetail
+delete?:
+  description: Delete the item.
+  responses:
+    204:
+      description: Deleted.
+    404:
+      body:
+        application/problem+json:
+          type: ProblemDetail

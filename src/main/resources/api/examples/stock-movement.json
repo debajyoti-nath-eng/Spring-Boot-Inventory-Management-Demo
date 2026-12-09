@@ -1,0 +1,12 @@
+{
+  "id": 1001,
+  "type": "IN",
+  "productId": 2,
+  "sku": "ELE-1002",
+  "toWarehouseId": 1,
+  "quantity": 40,
+  "reference": "PO-2026-0042",
+  "note": "Weekly replenishment",
+  "performedBy": "alice",
+  "occurredAt": "2026-12-09T18:40:37.252Z"
+}

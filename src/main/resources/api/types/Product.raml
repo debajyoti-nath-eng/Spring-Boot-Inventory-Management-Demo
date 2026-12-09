@@ -1,0 +1,22 @@
+#%RAML 1.0 DataType
+type: object
+description: |
+  A stock-keeping unit. "suppliers" is present only on single-product responses
+  (GET/PUT/PATCH /products/{id}, POST /products, POST /products/bulk).
+properties:
+  id: Id
+  sku: string
+  name: string
+  description?: string
+  unitPrice: Money
+  reorderLevel: integer
+  status: ProductStatus
+  categoryId: Id
+  categoryName: string
+  suppliers?: SupplierRef[]
+  version: Version
+  createdAt: datetime
+  updatedAt: datetime
+  createdBy?: string
+  lastModifiedBy?: string
+example: !include ../examples/product.json

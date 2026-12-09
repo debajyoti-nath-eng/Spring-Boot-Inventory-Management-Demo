@@ -1,0 +1,26 @@
+{
+  "content": [
+    {
+      "id": 8,
+      "sku": "FUR-3002",
+      "name": "Standing Desk",
+      "description": "Electric height-adjustable desk",
+      "unitPrice": 499.00,
+      "reorderLevel": 3,
+      "status": "ACTIVE",
+      "categoryId": 3,
+      "categoryName": "Furniture",
+      "version": 0,
+      "createdAt": "2026-12-09T18:40:09.295Z",
+      "updatedAt": "2026-12-09T18:40:09.295Z",
+      "createdBy": "flyway",
+      "lastModifiedBy": "flyway"
+    }
+  ],
+  "page": 0,
+  "size": 1,
+  "totalElements": 8,
+  "totalPages": 8,
+  "first": true,
+  "last": false
+}

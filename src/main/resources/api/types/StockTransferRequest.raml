@@ -1,0 +1,23 @@
+#%RAML 1.0 DataType
+type: object
+description: Body of POST /inventory/transfers. fromWarehouseId and toWarehouseId must differ.
+properties:
+  productId: Id
+  fromWarehouseId: Id
+  toWarehouseId: Id
+  quantity:
+    type: integer
+    minimum: 1
+    maximum: 1000000
+  reference?:
+    type: string
+    maxLength: 100
+  note?:
+    type: string
+    maxLength: 500
+example:
+  productId: 1
+  fromWarehouseId: 1
+  toWarehouseId: 3
+  quantity: 20
+  reference: TR-0007

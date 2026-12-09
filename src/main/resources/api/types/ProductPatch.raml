@@ -1,0 +1,20 @@
+#%RAML 1.0 DataType
+type: object
+description: Body of PATCH /products/{id}. Only the properties present are changed; the SKU is immutable.
+properties:
+  name?:
+    type: string
+    minLength: 1
+    maxLength: 150
+  description?:
+    type: string
+    maxLength: 1000
+  unitPrice?: Money
+  reorderLevel?:
+    type: integer
+    minimum: 0
+  status?: ProductStatus
+  categoryId?: Id
+example:
+  unitPrice: 26.49
+  reorderLevel: 60

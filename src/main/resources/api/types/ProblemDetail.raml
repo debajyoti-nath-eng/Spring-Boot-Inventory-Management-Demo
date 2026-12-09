@@ -1,0 +1,20 @@
+#%RAML 1.0 DataType
+type: object
+description: |
+  RFC 9457 problem details, sent with Content-Type application/problem+json for every error.
+  "type" is a URN such as urn:problem-type:not-found.
+properties:
+  type: string
+  title: string
+  status: integer
+  detail?: string
+  instance?: string
+  timestamp: datetime
+  correlationId?:
+    type: string
+    description: Same value as the X-Correlation-Id response header; quote it when reporting a problem.
+  errors?:
+    type: FieldViolation[]
+    description: Present for validation errors (status 400).
+additionalProperties: true
+example: !include ../examples/problem-validation.json

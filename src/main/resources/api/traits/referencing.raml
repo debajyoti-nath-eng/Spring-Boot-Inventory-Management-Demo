@@ -1,0 +1,8 @@
+#%RAML 1.0 Trait
+usage: Operations whose body refers to other resources by id (categoryId, productId, warehouseId ...).
+responses:
+  422:
+    description: The body references a resource that does not exist.
+    body:
+      application/problem+json:
+        type: ProblemDetail

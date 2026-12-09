@@ -1,0 +1,9 @@
+{
+  "sku": "ELE-1099",
+  "name": "Webcam",
+  "description": "1080p USB webcam",
+  "unitPrice": 59.90,
+  "reorderLevel": 10,
+  "categoryId": 1,
+  "supplierIds": [1, 2]
+}

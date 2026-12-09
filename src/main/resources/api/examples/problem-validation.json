@@ -1,0 +1,13 @@
+{
+  "type": "urn:problem-type:validation-error",
+  "title": "Validation failed",
+  "status": 400,
+  "detail": "The request contains 2 invalid value(s).",
+  "instance": "/api/v1/products",
+  "timestamp": "2026-12-09T18:40:40.019Z",
+  "correlationId": "745f5e88-6108-4156-8dd5-2e986dde036c",
+  "errors": [
+    { "field": "sku", "message": "must look like ELE-1001" },
+    { "field": "unitPrice", "message": "must be greater than or equal to 0.00" }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "inventory-api-raml-validation",
+  "private": true,
+  "description": "Validates src/main/resources/api/inventory-api.raml with the OSS RAML 1.0 parser (Apache-2.0).",
+  "license": "Apache-2.0",
+  "scripts": {
+    "validate": "node validate-raml.js"
+  },
+  "devDependencies": {
+    "raml-1-parser": "1.1.67"
+  }
+}

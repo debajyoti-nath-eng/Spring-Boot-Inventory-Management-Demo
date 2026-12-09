@@ -1,0 +1,13 @@
+target/
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+*.log
+security-reports/
+node_modules/
+.env
+# Stray file from "2>NUL" in Git Bash (Windows reserved name)
+/NUL

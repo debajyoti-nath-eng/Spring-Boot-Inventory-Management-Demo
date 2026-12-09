@@ -1,0 +1,9 @@
+#%RAML 1.0 ResourceType
+usage: A read-only report returning a JSON array.
+get:
+  description: <<summary>>
+  responses:
+    200:
+      body:
+        application/json:
+          type: <<rowType>>[]

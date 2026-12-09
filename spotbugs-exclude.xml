@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs / FindSecBugs exclusions. Each entry explains why the finding does not apply.
+-->
+<FindBugsFilter>
+    <!--
+      EI_EXPOSE_REP / EI_EXPOSE_REP2: JPA entities and Spring beans legitimately hold references to
+      injected collaborators and managed collections; copying them would break Hibernate dirty checking.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <!--
+      HRS_REQUEST_PARAMETER_TO_HTTP_HEADER (HTTP response splitting): the echoed X-Correlation-Id is only
+      reused after it matched ^[A-Za-z0-9-]{1,64}$, so it can never contain CR/LF; otherwise a UUID is used.
+    -->
+    <Match>
+        <Class name="com.example.inventory.config.CorrelationIdFilter"/>
+        <Bug pattern="HRS_REQUEST_PARAMETER_TO_HTTP_HEADER"/>
+    </Match>
+</FindBugsFilter>

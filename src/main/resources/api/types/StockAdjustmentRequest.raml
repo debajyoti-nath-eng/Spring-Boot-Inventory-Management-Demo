@@ -1,0 +1,15 @@
+#%RAML 1.0 DataType
+type: object
+description: Body of PUT /stock-items/{id}/quantity (counted quantity after a stock-take).
+properties:
+  quantity:
+    type: integer
+    minimum: 0
+    maximum: 1000000
+  reason:
+    type: string
+    minLength: 1
+    maxLength: 500
+example:
+  quantity: 95
+  reason: Annual stock count

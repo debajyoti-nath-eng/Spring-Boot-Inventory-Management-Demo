@@ -1,0 +1,14 @@
+#%RAML 1.0 DataType
+type: object
+description: Body of POST /categories and PUT /categories/{id}.
+properties:
+  name:
+    type: string
+    minLength: 1
+    maxLength: 100
+  description?:
+    type: string
+    maxLength: 500
+example:
+  name: Networking
+  description: Routers, switches and cables

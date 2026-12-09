@@ -1,0 +1,9 @@
+{
+  "type": "urn:problem-type:insufficient-stock",
+  "title": "Insufficient stock",
+  "status": 409,
+  "detail": "Only 65 unit(s) available, 1000 requested",
+  "instance": "/api/v1/inventory/issues",
+  "timestamp": "2026-12-09T18:40:37.480Z",
+  "correlationId": "0bf56f8c-b43b-425c-b9fd-8223d77f0767"
+}

@@ -1,0 +1,17 @@
+#%RAML 1.0 DataType
+type: object
+description: Body of PATCH /suppliers/{id}. Only the properties present are changed.
+properties:
+  name?:
+    type: string
+    minLength: 1
+    maxLength: 150
+  email?:
+    type: string
+    maxLength: 150
+  phone?:
+    type: string
+    pattern: ^[0-9+()\- ]{5,30}$
+  active?: boolean
+example:
+  active: false

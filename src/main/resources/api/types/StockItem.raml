@@ -1,0 +1,25 @@
+#%RAML 1.0 DataType
+type: object
+description: Quantity of one product in one warehouse.
+properties:
+  id: Id
+  productId: Id
+  sku: string
+  productName: string
+  warehouseId: Id
+  warehouseCode: string
+  quantity:
+    type: integer
+    minimum: 0
+  version: Version
+  updatedAt: datetime
+example:
+  id: 1
+  productId: 1
+  sku: ELE-1001
+  productName: Wireless Mouse
+  warehouseId: 1
+  warehouseCode: WH-NORTH
+  quantity: 120
+  version: 0
+  updatedAt: 2026-12-09T18:40:09.295Z

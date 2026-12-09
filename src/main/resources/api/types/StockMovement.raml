@@ -1,0 +1,18 @@
+#%RAML 1.0 DataType
+type: object
+description: One entry of the stock journal.
+properties:
+  id: Id
+  type: MovementType
+  productId: Id
+  sku: string
+  fromWarehouseId?: Id
+  toWarehouseId?: Id
+  quantity:
+    type: integer
+    description: Units moved; signed (may be negative) for ADJUSTMENT.
+  reference?: string
+  note?: string
+  performedBy?: string
+  occurredAt: datetime
+example: !include ../examples/stock-movement.json

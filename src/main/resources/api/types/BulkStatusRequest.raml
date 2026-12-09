@@ -1,0 +1,13 @@
+#%RAML 1.0 DataType
+type: object
+description: Body of PATCH /products/status.
+properties:
+  productIds:
+    type: Id[]
+    minItems: 1
+    maxItems: 100
+    uniqueItems: true
+  status: ProductStatus
+example:
+  productIds: [ 5, 6 ]
+  status: DISCONTINUED

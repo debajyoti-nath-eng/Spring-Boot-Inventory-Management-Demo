@@ -1,0 +1,11 @@
+# PostgreSQL profile:  mvn spring-boot:run -Dspring-boot.run.profiles=postgres
+# Required environment variable: DB_PASSWORD. Optional: DB_URL, DB_USERNAME.
+# Tables go into their own schema (inventory) so they never clash with other apps in the same database.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/testdb?currentSchema=inventory}
+    username: ${DB_USERNAME:testuser}
+    password: ${DB_PASSWORD}
+  flyway:
+    schemas: inventory
+    default-schema: inventory

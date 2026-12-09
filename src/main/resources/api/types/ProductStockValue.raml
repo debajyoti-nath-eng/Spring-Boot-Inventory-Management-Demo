@@ -1,0 +1,15 @@
+#%RAML 1.0 DataType
+type: object
+description: A product ranked by the value of its stock.
+properties:
+  productId: Id
+  sku: string
+  name: string
+  totalUnits: integer
+  stockValue: number
+example:
+  productId: 4
+  sku: OFF-2001
+  name: A4 Copy Paper (500)
+  totalUnits: 800
+  stockValue: 4392.00

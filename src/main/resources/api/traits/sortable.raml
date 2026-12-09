@@ -1,0 +1,10 @@
+#%RAML 1.0 Trait
+usage: Apply to GET collections that accept Spring Data sort parameters.
+queryParameters:
+  sort:
+    type: string[]
+    required: false
+    description: |
+      Sort order as property[,asc|desc]; repeat the parameter for several keys, e.g.
+      ?sort=unitPrice,desc&sort=sku. Sortable properties: <<sortableFields>>.
+    example: [ "<<defaultSort>>" ]
