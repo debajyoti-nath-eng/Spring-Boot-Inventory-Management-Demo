@@ -15,7 +15,8 @@ The JavaDoc labels each Spring, JPA or Hibernate feature where it is used. The
 | Database | H2 in-memory by default; PostgreSQL profile (tested with PostgreSQL 18) |
 | Schema | Flyway migrations, one DDL folder per database vendor |
 | API contract | RAML 1.0 in [`src/main/resources/api`](src/main/resources/api/README.md), served at `/api-spec/inventory-api.raml` |
-| Tests | JUnit 5, Mockito, `@WebMvcTest` + `@MockitoBean`, `@DataJpaTest`, `@SpringBootTest` integration test; JaCoCo ≥ 80 % line coverage gate |
+| Tests | JUnit 5, Mockito, RestAssured, Cucumber, `@WebMvcTest`, `@DataJpaTest`, `@SpringBootTest`; JaCoCo ≥ 80 % line coverage gate |
+| Performance | Apache JMeter test plan for API load testing with HTML dashboard and JTL results |
 | Build | Maven: compiler, Surefire, Failsafe, JaCoCo, license-maven-plugin, optional `security` profile |
 | License | [Apache-2.0](LICENSE); third-party licenses in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) |
 
@@ -449,10 +450,35 @@ mvn verify
 | `controller/ProductControllerTest`, `controller/InventoryControllersTest` | `@WebMvcTest` + `@MockitoBean` + `MockMvc` | URL mapping, parameter/matrix/header binding, status codes, Location/ETag, ProblemDetail, multipart |
 | `repository/ProductRepositoryTest`, `repository/StockRepositoryTest` | `@DataJpaTest` (H2 + Flyway seed) | every Criteria API query, `CriteriaUpdate`/`CriteriaDelete`, JPQL, native SQL, Specifications, batching, optimistic locking |
 | `integration/InventoryApiIT` | `@SpringBootTest` + `MockMvc` (run by **Failsafe**) | full flows over real SQL and transactions, plus a concurrency test of the pessimistic lock |
+| `integration/RestAssuredApiIT` | `@SpringBootTest(RANDOM_PORT)` + RestAssured (run by **Failsafe**) | actual HTTP requests, JSON responses, headers, and problem responses |
+| `integration/InventoryCucumberIT` | Cucumber + Spring + RestAssured (run by **Failsafe**) | feature-driven API acceptance scenario against the embedded server |
 
-Result: 95 unit/slice tests + 5 integration tests. JaCoCo merges the unit and integration coverage into
-`target/site/jacoco/index.html`, and `mvn verify` fails below 80 % line coverage (current: about 98 %
-line and 86 % branch coverage).
+JaCoCo merges the unit and integration coverage into `target/site/jacoco/index.html`, and `mvn verify`
+fails below 80 % line coverage.
+
+The JaCoCo HTML and XML reports are written to `target/site/jacoco/` by `mvn verify`; the build enforces
+the configured 80 % minimum line coverage across unit and integration tests.
+
+### JMeter API performance report
+
+Install Apache JMeter 5.6 or newer and start the API (default `http://localhost:8080`). Run the included
+plan on Windows:
+
+```powershell
+.\tools\jmeter\run-performance-test.ps1 -HostName localhost -Port 8080 -Threads 20 -RampUpSeconds 15 -Loops 50
+```
+
+Or run it directly with JMeter:
+
+```bash
+jmeter -n -t src/test/jmeter/inventory-api-load-test.jmx \
+  -Jhost=localhost -Jport=8080 -Jthreads=20 -JrampUp=15 -Jloops=50 \
+  -l target/jmeter/results.jtl -e -o target/jmeter/report
+```
+
+Each PowerShell run writes timestamped `target/jmeter/results-*.jtl` and `target/jmeter/report-*/index.html`
+outputs. The report includes throughput, response-time percentiles, and error rates. Use a test/staging
+instance, and tune thread/loop counts to the capacity of that environment.
 
 ---
 
