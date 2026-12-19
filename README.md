@@ -78,6 +78,9 @@ application generates start at 1001.
 
 ## Domain model
 
+For business concepts, lifecycle workflows, and inventory rules, see the
+[Business Overview](docs/business.md).
+
 ```
                     ┌──────────────┐
                     │   Category   │
@@ -111,6 +114,9 @@ Every entity extends `AuditableEntity`, which adds `@Version` plus the `createdA
 ---
 
 ## Architecture
+
+For the detailed component, data, runtime, and security boundaries, see the
+[Architecture document](docs/architecture.md).
 
 ```
             HTTP (JSON, CSV, multipart)
